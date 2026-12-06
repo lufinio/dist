@@ -1,0 +1,20 @@
+# p0 invokes PING. p1 responds with PONG.
+# Delays are measured from the end of the preceding local operation.
+
+[p0]
+1 WRITE "hello"
+8 WRITE "world"
+
+
+[p1]
+4 READ 
+2 WRITE "I don't know"
+
+
+
+[p2]
+10 READ
+
+[p3]
+
+

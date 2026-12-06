@@ -1,0 +1,28 @@
+1.0 p0 WRITE START "hello"
+2.0 p1 WRITE reply "hello"
+2.0 p2 WRITE reply "hello"
+2.0 p3 WRITE reply "hello"
+4.0 p1 READ START
+4.0 p1 READ start 0
+5.0 p0 READ reply "hello"
+5.0 p2 READ reply "hello"
+5.0 p3 READ reply "hello"
+7.0 p0 WRITE reply "hello"
+7.0 p2 WRITE reply "hello"
+7.0 p3 WRITE reply "hello"
+8.0 p1 READ end "hello"
+8.0 p1 READ END
+10.0 p2 READ START
+10.0 p2 READ start 0
+10.0 p1 WRITE START "I don't know"
+11.0 p0 READ reply "hello"
+11.0 p1 READ reply "I don't know"
+11.0 p3 READ reply "hello"
+11.0 p2 WRITE reply "I don't know"
+11.0 p0 WRITE reply "I don't know"
+11.0 p3 WRITE reply "I don't know"
+13.0 p0 WRITE reply "I don't know"
+13.0 p1 WRITE reply "I don't know"
+13.0 p3 WRITE reply "I don't know"
+14.0 p2 READ end "I don't know"
+14.0 p2 READ END
