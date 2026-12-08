@@ -1,0 +1,10 @@
+1.0 p0 WRITE invocation "hello"
+3.0 p0 WRITE end
+4.0 p1 READ invocation
+8.0 p1 READ end "hello"
+10.0 p2 READ invocation
+10.0 p1 WRITE invocation "I don't know"
+10.0 p1 WRITE end
+11.0 p0 WRITE invocation "world"
+13.0 p0 WRITE end
+14.0 p2 READ end "world"

@@ -1,38 +1,10 @@
-1.0 p0 WRITE START "hello"
-2.0 p2 READ START
-2.0 p2 READ start 1
-2.0 p1 WRITE reply "hello"
-2.0 p2 WRITE reply "hello"
-2.0 p3 WRITE reply "hello"
-3.0 p3 READ START
-3.0 p3 READ start 1
-3.0 p0 READ reply "hello"
-3.0 p1 READ reply "hello"
-3.0 p3 READ reply "hello"
-3.0 p0 WRITE END
-4.0 p0 READ reply "hello"
-4.0 p1 READ reply "hello"
-4.0 p2 READ reply "hello"
-5.0 p0 WRITE START "Hello World"
-5.0 p3 WRITE reply "hello"
-5.0 p0 WRITE reply "hello"
-5.0 p1 WRITE reply "hello"
-6.0 p1 WRITE reply "Hello World"
-6.0 p2 WRITE reply "Hello World"
-6.0 p3 WRITE reply "Hello World"
-6.0 p0 WRITE reply "hello"
-6.0 p1 WRITE reply "hello"
-6.0 p2 WRITE reply "hello"
-7.0 p3 READ end "hello"
-7.0 p0 WRITE END
-7.0 p3 READ END
-16.0 p3 READ START
-16.0 p3 READ start 2
-17.0 p0 READ reply "Hello World"
-17.0 p1 READ reply "Hello World"
-17.0 p2 READ reply "Hello World"
-19.0 p0 WRITE reply "Hello World"
-19.0 p1 WRITE reply "Hello World"
-19.0 p2 WRITE reply "Hello World"
-20.0 p3 READ end "Hello World"
-20.0 p3 READ END
+1.0 p0 WRITE invocation "hello"
+2.0 p2 READ invocation
+2.0 p3 READ invocation
+3.0 p0 WRITE end
+4.0 p0 WRITE invocation "Hello World"
+6.0 p0 WRITE end
+6.0 p2 READ end "hello"
+6.0 p3 READ end "hello"
+15.0 p3 READ invocation
+19.0 p3 READ end "Hello World"
