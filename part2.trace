@@ -1,0 +1,13 @@
+[p0]
+1 WRITE old
+1 WRITE new
+
+[p1]
+6 READ
+
+[p2]
+
+[p3]
+12 READ
+
+[p4]

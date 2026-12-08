@@ -62,6 +62,8 @@ def run_trace_blocking(
                 if pid == WRITER_ID:    #single writer: a write invoked by another process does nothing
                     yield env.process(process.write(value))
                 output.record(pid, "WRITE end")
+            else:
+                raise ValueError(f"unknown operation {operation!r} in the trace of {pid}")
 
     for pid, trace in traces.items():
         env.process(run_process(pid, trace))
@@ -106,6 +108,8 @@ def run_trace_events(
             timer.callbacks.append(lambda _event: invoke_read(pid, trace, index))
         elif operation == WRITE:
             timer.callbacks.append(lambda _event: invoke_write(pid, trace, index, value))
+        else:
+            raise ValueError(f"unknown operation {operation!r} in the trace of {pid}")
 
     def invoke_read(pid: str, trace: list[TraceOperation], index: int) -> None:
         output.record(pid, "READ invocation")

@@ -1,0 +1,4 @@
+# SENT_AT SOURCE DESTINATIONS DELAY
+default 1
+4 p0 p2,p3,p4 20
+12 p3 p0,p1 10
