@@ -1,160 +1,73 @@
+"""SWMR atomic register, SimPy-DS blocking interface.
 
+    python blocking_atomic_reg.py [operation.trace] [output.trace] [network.trace]
+"""
 
 from __future__ import annotations
 
-import pathlib
-import sys
 from typing import Any
 
-import simpy
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "examples"))
-
 from simpy_ds.blocking import Network, Process
-# from adapters.blocking_on_events import Network, Process
-from simpy_ds.schedule import load_delay_schedule
-from simpy_ds.trace import OutputTrace, TraceOperation, load_trace_from_command_line
+
+from common import (
+    ACK_READ, ACK_WRITE, INITIAL_VALUE, READ, WRITE, main_blocking, majority, wait_ack_write,
+)
 
 
-NB_NODES = 5
-MAJ_NODES = (int) (NB_NODES/2)+1
+class RegisterProcess(Process):
+    """One replica of the register; it can also invoke read (and write, if it is the writer)."""
 
-
-class REGISTERProcess(Process):
-    """A process that sends PINGs and replies to received PINGs with PONGs."""
-
-    def __init__(
-        self,
-        pid: str,
-        network: Network,
-        output: OutputTrace,
-    ) -> None:
+    def __init__(self, pid: str, network: Network, nb_proc: int) -> None:
         super().__init__(pid, network)
-        self.output = output
-        self.reg = "NULL"
+        self.majority = majority(nb_proc)
         self.wsn = 0
-        self.rqsn= 0
-
-
-
+        self.rqsn = 0
+        self.value = INITIAL_VALUE
 
     def run(self):
-        """Receive PINGs while leaving PONGs for local ping operations."""
+        """Server side: answer WRITE and READ messages from other processes."""
         while True:
-            message = yield self.recv(lambda message: message.tag == "REQUEST" )
-            type,new_wsn,new_rqsn, value = message.payload
-            if type == "WRITE":
-                if (new_wsn > self.wsn):
-                    self.wsn = new_wsn
-                    self.reg = value
-                self.output.record(self.pid, "WRITE reply", value)
-                self.send(message.src, ("ACK_WRITE", self.wsn, self.rqsn,"NULL"),tag="ACK_WRITE")
-            if type == "READ":
-                self.output.record(self.pid, "READ reply", self.reg)
-                self.send(message.src, ("ACK_READ",self.wsn, new_rqsn, self.reg), tag = "ACK_READ")
+            message = yield self.recv(lambda m: m.tag in (WRITE, READ))
+            if message.tag == WRITE:
+                request_id, wsn, value = message.payload
+                if wsn > self.wsn:
+                    self.wsn = wsn
+                    self.value = value
+                self.send(message.src, (request_id,), tag=ACK_WRITE)
+            elif message.tag == READ:
+                (request_id,) = message.payload
+                self.send(message.src, (request_id, self.wsn, self.value), tag=ACK_READ)
 
     def write(self, value: Any):
-
         self.wsn += 1
-
-        self.reg = value
-        self.broadcast(("WRITE", self.wsn, self.rqsn, value), tag="REQUEST")
-
-        i=0
-        while i < MAJ_NODES:
-            message = yield self.recv(lambda message: message.tag == "ACK_WRITE")
-            type, new_wsn, new_rqsn, value= message.payload
-            if (new_wsn == self.wsn):
-                i+=1
+        self.value = value    #its own WRITE fails the test wsn > self.wsn
+        request_id = (self.pid, WRITE, self.wsn)
+        self.broadcast((request_id, self.wsn, value), tag=WRITE, include_self=True)
+        yield from wait_ack_write(self, request_id, self.majority)
 
     def read(self):
         self.rqsn += 1
+        request_id = (self.pid, READ, self.rqsn)
+        self.broadcast((request_id,), tag=READ, include_self=True)
+        number_responses = 0
+        max_wsn = -1
+        max_value = INITIAL_VALUE
+        while number_responses < self.majority:
+            message = yield self.recv(lambda m: m.tag == ACK_READ)
+            ack_id, wsn, value = message.payload
+            if ack_id == request_id:
+                number_responses += 1
+                if wsn > max_wsn:
+                    max_wsn = wsn
+                    max_value = value
 
-        self.output.record(self.pid, "READ start", self.rqsn)
-        self.broadcast(("READ",self.wsn, self.rqsn, "NULL"), tag="REQUEST")
-        max_wsn= -1
-        i=0
-        while i < MAJ_NODES:
-            message = yield self.recv(
-                lambda message: (
-                    message.tag == "ACK_READ"
-                )
-            )
-            type,new_wsn, new_rqsn, value  = message.payload
-            if (new_rqsn == self.rqsn):
-                i+=1
-                if new_wsn > max_wsn:
-                    max_wsn= new_wsn 
-                    max_value= value
+        #write-back: the only difference from the regular register
+        wb_id = (self.pid, "WB", self.rqsn)
+        self.broadcast((wb_id, max_wsn, max_value), tag=WRITE, include_self=True)
+        yield from wait_ack_write(self, wb_id, self.majority)
 
-
-
-        self.broadcast(("WRITE",new_wsn, new_rqsn, max_value), tag="REQUEST")
-
-        
-        i=0
-        while i < MAJ_NODES:  
-            message = yield self.recv(
-                lambda message: (
-                    message.tag == "ACK_WRITE"
-                )
-            )
-            type, new_wsn, new_rqsn, value= message.payload
-            if new_wsn == self.wsn:
-                i+=1
-        self.output.record(self.pid, "READ end", max_value)
-
-
-
-
-def run_trace(
-    env: simpy.Environment,
-    processes: dict[str, REGISTERProcess],
-    traces: dict[str, list[TraceOperation]],
-    output: OutputTrace,
-) -> None:
-
-    def run_process(pid: str, trace: list[TraceOperation]):
-        process = processes[pid]
-        for delay, operation, value in trace:
-            if operation == "READ":
-                yield env.timeout(delay)
-                output.record(pid, "READ START")
-                yield env.process(process.read())
-                output.record(pid, "READ END")
-            if operation == "WRITE":
-                yield env.timeout(delay)
-                output.record(pid, "WRITE START", value)
-                yield env.process(process.write(value))
-                output.record(pid, "WRITE END")
-
-
-    for pid, trace in traces.items():
-        env.process(run_process(pid, trace))
-
-
-def main() -> None:
-    traces, output_path = load_trace_from_command_line(
-            "blocking-atomic_output_inv.trace",
-            ROOT /"prog1"/"dist"/"trace_inv.trace",
-        )
-
-    env = simpy.Environment()
-    schedule_path = sys.argv[3] if len(sys.argv) > 3 else None
-    network = Network(env, delay=load_delay_schedule(schedule_path))
-    output = OutputTrace(env)
-    processes = {
-        pid: REGISTERProcess(pid, network, output) for pid in traces
-    }
-    for process in processes.values():
-        env.process(process.run())
-
-    run_trace(env, processes, traces, output)
-    env.run()
-    output.write_to(output_path)
+        return max_value
 
 
 if __name__ == "__main__":
-    main()
+    main_blocking(RegisterProcess, "blocking-atomic_output.trace")
