@@ -31,7 +31,6 @@ from simpy_ds.schedule import load_delay_schedule
 from simpy_ds.trace import OutputTrace, TraceOperation, load_trace_from_command_line
 
 
-drop_rate=0.2
 NB_NODES = 5
 MAJ_NODES = (int) (NB_NODES/2)+1
 
@@ -83,9 +82,8 @@ class REGISTERProcess(Process):
         while i < MAJ_NODES:
             message = yield self.recv(lambda message: message.tag == "ACK_WRITE")
             type, new_wsn, new_rqsn, value= message.payload
-            print("message_received")
-            #if (new_wsn == self.wsn):
-            #    i+=1
+            if (new_wsn == self.wsn):
+                i+=1
 
 
         
@@ -153,8 +151,8 @@ def run_trace(
 
 def main() -> None:
     traces, output_path = load_trace_from_command_line(
-            "blocking-regular_output.trace",
-            ROOT /"prog1"/"dist"/"trace1.trace",
+            "blocking-regular_output_inv.trace",
+            ROOT /"prog1"/"dist"/"trace_inv.trace",
         )
 
     env = simpy.Environment()

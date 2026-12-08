@@ -1,0 +1,31 @@
+1.0 p0 WRITE START "hello"
+2.0 p2 READ START
+2.0 p2 READ start 0
+2.0 p3 READ START
+2.0 p3 READ start 0
+2.0 p1 WRITE reply "hello"
+2.0 p2 WRITE reply "hello"
+2.0 p3 WRITE reply "hello"
+3.0 p0 READ reply "hello"
+3.0 p1 READ reply "hello"
+3.0 p3 READ reply "hello"
+3.0 p2 READ reply "hello"
+3.0 p0 READ reply "hello"
+3.0 p1 READ reply "hello"
+3.0 p0 WRITE END
+4.0 p0 WRITE START "Hello World"
+4.0 p2 READ end "hello"
+4.0 p3 READ end "hello"
+4.0 p2 READ END
+4.0 p3 READ END
+5.0 p1 WRITE reply "Hello World"
+5.0 p2 WRITE reply "Hello World"
+5.0 p3 WRITE reply "Hello World"
+6.0 p0 WRITE END
+13.0 p3 READ START
+13.0 p3 READ start 1
+14.0 p0 READ reply "Hello World"
+14.0 p1 READ reply "Hello World"
+14.0 p2 READ reply "Hello World"
+15.0 p3 READ end "Hello World"
+15.0 p3 READ END

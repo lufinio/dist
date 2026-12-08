@@ -1,17 +1,4 @@
-"""A trace-driven ping-pong example using blocking receives.
 
-    python -m pip install simpy-ds
-    python examples/blocking/trace_ping_pong.py
-    
-    
-    python examples/blocking/trace_ping_pong.py \
-        examples/traces/ping_pong.trace /tmp/ping-pong.trace
-    
-    
-    python examples/blocking/trace_ping_pong.py \
-        examples/traces/ping_pong.trace /tmp/ping-pong.trace \
-        examples/traces/ping_pong_delays.network.trace
-"""
 
 from __future__ import annotations
 
@@ -31,7 +18,6 @@ from simpy_ds.schedule import load_delay_schedule
 from simpy_ds.trace import OutputTrace, TraceOperation, load_trace_from_command_line
 
 
-drop_rate=0.2
 NB_NODES = 5
 MAJ_NODES = (int) (NB_NODES/2)+1
 
@@ -48,8 +34,8 @@ class REGISTERProcess(Process):
         super().__init__(pid, network)
         self.output = output
         self.reg = "NULL"
-        self.wsn = -1
-        self.rqsn= -1
+        self.wsn = 0
+        self.rqsn= 0
 
 
 
@@ -69,11 +55,8 @@ class REGISTERProcess(Process):
                 self.output.record(self.pid, "READ reply", self.reg)
                 self.send(message.src, ("ACK_READ",self.wsn, new_rqsn, self.reg), tag = "ACK_READ")
 
-
-
-
-
     def write(self, value: Any):
+
         self.wsn += 1
 
         self.reg = value
@@ -83,18 +66,8 @@ class REGISTERProcess(Process):
         while i < MAJ_NODES:
             message = yield self.recv(lambda message: message.tag == "ACK_WRITE")
             type, new_wsn, new_rqsn, value= message.payload
-            print("message_received")
-            #if (new_wsn == self.wsn):
-            #    i+=1
-
-
-        
-
-            
-
-
-
-
+            if (new_wsn == self.wsn):
+                i+=1
 
     def read(self):
         self.rqsn += 1
@@ -133,9 +106,6 @@ class REGISTERProcess(Process):
                 i+=1
         self.output.record(self.pid, "READ end", max_value)
 
-        
-    
-
 
 
 
@@ -145,7 +115,6 @@ def run_trace(
     traces: dict[str, list[TraceOperation]],
     output: OutputTrace,
 ) -> None:
-    """Run every PING invocation after its process's preceding operation ends."""
 
     def run_process(pid: str, trace: list[TraceOperation]):
         process = processes[pid]
@@ -168,8 +137,8 @@ def run_trace(
 
 def main() -> None:
     traces, output_path = load_trace_from_command_line(
-            "blocking-atomic_output.trace",
-            ROOT /"prog1"/"dist"/"trace1.trace",
+            "blocking-atomic_output_inv.trace",
+            ROOT /"prog1"/"dist"/"trace_inv.trace",
         )
 
     env = simpy.Environment()
