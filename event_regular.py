@@ -78,27 +78,28 @@ class RequestProcess(EventProcess):
         elif message.tag == ACK_WRITE:
             request_id, wsn, rqsn, value = message.payload
             self.output.record(self.pid, "thing write", value)
-            
-            on_complete = self.pending_write.pop(request_id, None)
-            self.number_responses +=1   #n'est pas conservé donc pas bien
+            if request_id not in self.pending_write: # si on a deja complete avec majorite c'est bon
+                return;
+            self.number_responses +=1
             print(self.number_responses)
 
-            if self.number_responses > MAJ_PROC:
+            if self.number_responses >= MAJ_PROC:
+                on_complete = self.pending_write.pop(request_id, None)
                 if on_complete is not None:
                     on_complete()
 
 
 
 
-            elif message.tag == ACK_READ:
-                request_id, wsn, rqsn, value = message.payload
-                self.output.record(self.pid, "thing read", value)
-                        
+        elif message.tag == ACK_READ:
+            request_id, wsn, rqsn, value = message.payload
+            self.output.record(self.pid, "thing read", value)
+                    
+            self.number_responses +=1
+            if self.number_responses >= MAJ_PROC:
                 on_complete = self.pending_read.pop(request_id, None)
-                self.number_responses +=1    #n'est pas conservé donc pas bien
-                if self.number_responses > MAJ_PROC:
-                    if on_complete is not None:
-                        on_complete()
+                if on_complete is not None:
+                    on_complete()
 
 
 
@@ -106,6 +107,7 @@ class RequestProcess(EventProcess):
 
     def write(self, value: Any, on_complete: Callable[[], None]) -> None:
         self.wsn += 1
+        self.value = value
         self.number_responses=0 #nombre de processus qui ont repondus
         request_id = (self.pid, self.wsn)
         self.pending_write[request_id] = on_complete
@@ -195,7 +197,7 @@ def run_trace(
 def main() -> None:
     traces, output_path = load_trace_from_command_line(
         "ping-pong-events-output.trace",
-        ROOT /"prog1"/"dist"/"trace1.trace",
+        ROOT /"simpy-ds"/"src"/"trace1.trace",
     )
     
     env = simpy.Environment()
