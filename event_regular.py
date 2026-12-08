@@ -83,22 +83,22 @@ class RequestProcess(EventProcess):
             self.number_responses +=1   #n'est pas conservé donc pas bien
             print(self.number_responses)
 
-            if self.number_responses > MAJ_PROC:
+            if self.number_responses >= MAJ_PROC:
                 if on_complete is not None:
                     on_complete()
 
 
 
 
-            elif message.tag == ACK_READ:
-                request_id, wsn, rqsn, value = message.payload
-                self.output.record(self.pid, "thing read", value)
-                        
-                on_complete = self.pending_read.pop(request_id, None)
-                self.number_responses +=1    #n'est pas conservé donc pas bien
-                if self.number_responses > MAJ_PROC:
-                    if on_complete is not None:
-                        on_complete()
+        elif message.tag == ACK_READ:
+            request_id, wsn, rqsn, value = message.payload
+            self.output.record(self.pid, "thing read", value)
+                    
+            on_complete = self.pending_read.pop(request_id, None)
+            self.number_responses +=1    #n'est pas conservé donc pas bien
+            if self.number_responses >= MAJ_PROC:
+                if on_complete is not None:
+                    on_complete()
 
 
 
@@ -195,7 +195,7 @@ def run_trace(
 def main() -> None:
     traces, output_path = load_trace_from_command_line(
         "ping-pong-events-output.trace",
-        ROOT /"prog1"/"dist"/"trace1.trace",
+        ROOT /"simpy-ds"/"src"/"trace1.trace",
     )
     
     env = simpy.Environment()
