@@ -79,11 +79,11 @@ class RequestProcess(EventProcess):
             request_id, wsn, rqsn, value = message.payload
             self.output.record(self.pid, "thing write", value)
             
-            on_complete = self.pending_write.pop(request_id, None)
             self.number_responses +=1   #n'est pas conservé donc pas bien
             print(self.number_responses)
 
             if self.number_responses >= MAJ_PROC:
+                on_complete = self.pending_write.pop(request_id, None)
                 if on_complete is not None:
                     on_complete()
 
@@ -94,9 +94,9 @@ class RequestProcess(EventProcess):
             request_id, wsn, rqsn, value = message.payload
             self.output.record(self.pid, "thing read", value)
                     
-            on_complete = self.pending_read.pop(request_id, None)
             self.number_responses +=1    #n'est pas conservé donc pas bien
             if self.number_responses >= MAJ_PROC:
+                on_complete = self.pending_read.pop(request_id, None)
                 if on_complete is not None:
                     on_complete()
 
