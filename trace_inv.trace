@@ -1,0 +1,15 @@
+[p0]
+1 WRITE "hello"
+1 WRITE "Hello World"
+
+[p1]
+
+
+
+
+[p2]
+2 READ
+
+[p3]
+2 READ
+9 READ
